@@ -2,6 +2,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import edge_tts
@@ -45,10 +46,23 @@ async def generar_voz(datos: Cotizacion):
     audio = work / "voz.mp3"
 
     try:
+        fecha = datetime.now(timezone(timedelta(hours=-4)))
+
+        meses = [
+            "enero", "febrero", "marzo", "abril",
+            "mayo", "junio", "julio", "agosto",
+            "septiembre", "octubre", "noviembre", "diciembre"
+        ]
+
+        fecha_texto = (
+            f"{fecha.day} de {meses[fecha.month - 1]} de {fecha.year}"
+        )
+
         texto = (
-            f"Cotización del peso argentino. "
+            f"Cotización del peso argentino, {fecha_texto}. "
             f"Compra: {compra} bolivianos. "
-            f"Venta: {venta} bolivianos."
+            f"Venta: {venta} bolivianos. "
+            f"También se realizan transferencias."
         )
 
         await edge_tts.Communicate(
