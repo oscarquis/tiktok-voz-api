@@ -1,5 +1,3 @@
-
-
 import os
 import shutil
 import subprocess
@@ -8,6 +6,7 @@ from pathlib import Path
 
 import edge_tts
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
@@ -29,7 +28,46 @@ app.add_middleware(
 @app.get("/")
 def health():
     return {"status": "ok", "service": "tiktok-voz-api"}
+class Cotizacion(BaseModel):
+    compra: str
+    venta: str
 
+
+@app.post("/voz")
+async def generar_voz(datos: Cotizacion):
+    compra = datos.compra.strip()
+    venta = datos.venta.strip()
+
+    if not compra or not venta:
+        raise HTTPException(400, "Compra y venta son obligatorias.")
+
+    work = Path(tempfile.mkdtemp(prefix="tiktokvoz-audio-"))
+    audio = work / "voz.mp3"
+
+    try:
+        texto = (
+            f"Cotización del peso argentino. "
+            f"Compra: {compra} bolivianos. "
+            f"Venta: {venta} bolivianos."
+        )
+
+        await edge_tts.Communicate(
+            texto,
+            voice="es-BO-MarceloNeural"
+        ).save(str(audio))
+
+        return FileResponse(
+            audio,
+            media_type="audio/mpeg",
+            filename="voz.mp3",
+            background=BackgroundTask(
+                lambda: shutil.rmtree(work, ignore_errors=True)
+            )
+        )
+
+    except Exception as e:
+        shutil.rmtree(work, ignore_errors=True)
+        raise HTTPException(500, str(e)[:400])
 @app.post("/generar")
 async def generar(
     video: UploadFile = File(...),
