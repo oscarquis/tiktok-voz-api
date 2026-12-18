@@ -58,12 +58,23 @@ async def generar_voz(datos: Cotizacion):
             f"{fecha.day} de {meses[fecha.month - 1]} de {fecha.year}"
         )
 
-        texto = (
-            f"Cotización del peso argentino, {fecha_texto}. "
-            f"Compra: {compra} bolivianos. "
-            f"Venta: {venta} bolivianos. "
-            f"También se realizan transferencias."
+                compra_txt = compra
+        venta_txt = venta
+
+        guion = (
+            f"Hoy, {fecha_texto}, presentamos la cotización del peso argentino "
+            "frente al boliviano. "
+            f"El precio de compra es de {compra_txt} bolivianos. "
+            f"El precio de venta es de {venta_txt} bolivianos. "
+            "Estos son los valores informados para hoy. "
+            "También se realizan transferencias. "
+            "Síguenos para conocer las próximas actualizaciones."
         )
+
+        await edge_tts.Communicate(
+            guion,
+            voice="es-BO-MarceloNeural"
+        ).save(str(audio))
 
         await edge_tts.Communicate(
             texto,
