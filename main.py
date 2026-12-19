@@ -33,7 +33,6 @@ class Cotizacion(BaseModel):
     compra: str
     venta: str
 
-
 @app.post("/voz")
 async def generar_voz(datos: Cotizacion):
     compra = datos.compra.strip()
@@ -58,7 +57,7 @@ async def generar_voz(datos: Cotizacion):
             f"{fecha.day} de {meses[fecha.month - 1]} de {fecha.year}"
         )
 
-                compra_txt = compra
+        compra_txt = compra
         venta_txt = venta
 
         guion = (
@@ -76,11 +75,6 @@ async def generar_voz(datos: Cotizacion):
             voice="es-BO-MarceloNeural"
         ).save(str(audio))
 
-        await edge_tts.Communicate(
-            texto,
-            voice="es-BO-MarceloNeural"
-        ).save(str(audio))
-
         return FileResponse(
             audio,
             media_type="audio/mpeg",
@@ -93,6 +87,9 @@ async def generar_voz(datos: Cotizacion):
     except Exception as e:
         shutil.rmtree(work, ignore_errors=True)
         raise HTTPException(500, str(e)[:400])
+
+
+
 @app.post("/generar")
 async def generar(
     video: UploadFile = File(...),
