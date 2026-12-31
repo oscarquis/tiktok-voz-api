@@ -189,3 +189,66 @@ async def generar(
     except Exception as e:
         shutil.rmtree(work, ignore_errors=True)
         raise HTTPException(500, str(e)[:400])
+
+
+@app.post("/convertir")
+async def convertir_video(video: UploadFile = File(...)):
+    if video.content_type not in (
+        "video/webm",
+        "video/mp4",
+        "application/octet-stream"
+    ):
+        raise HTTPException(415, "Formato de video no admitido.")
+
+    data = await video.read(MAX_VIDEO_BYTES + 1)
+
+    if len(data) > MAX_VIDEO_BYTES:
+        raise HTTPException(413, "El video supera 35 MB.")
+
+    if len(data) < 1000:
+        raise HTTPException(400, "Video vacío.")
+
+    work = Path(tempfile.mkdtemp(prefix="tiktok-convertir-"))
+    src = work / "entrada.webm"
+    out = work / "cotizacion.mp4"
+    src.write_bytes(data)
+
+    try:
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", str(src),
+            "-map", "0:v:0",
+            "-map", "0:a:0?",
+            "-c:v", "libx264",
+            "-preset", "veryfast",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "128k",
+            "-movflags", "+faststart",
+            "-t", str(MAX_DURATION),
+            str(out)
+        ]
+
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=180
+        )
+
+        if result.returncode != 0 or not out.exists():
+            raise RuntimeError(result.stderr[-2000:])
+
+        return FileResponse(
+            out,
+            media_type="video/mp4",
+            filename="cotizacion-tiktok.mp4",
+            background=BackgroundTask(
+                lambda: shutil.rmtree(work, ignore_errors=True)
+            )
+        )
+
+    except Exception as e:
+        shutil.rmtree(work, ignore_errors=True)
+        raise HTTPException(500, str(e)[:400])
+
